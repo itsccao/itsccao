@@ -21,13 +21,22 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Download jstrieb/github-stats 2.0.1
-        run: |
-          binary="$RUNNER_TEMP/github-stats"
-          curl --fail --silent --show-error --location --output "$binary" \
-            https://github.com/jstrieb/github-stats/releases/download/2.0.1/github-stats_x86_64-linux
-          printf '%s  %s\n' '5e15e02803559cec5b5bdae4f202939846789c4cd3a34cfd24ee9ff13d6902c5' "$binary" | sha256sum --check
-          chmod +x "$binary"
+      - name: Check out the patched stats generator
+        uses: actions/checkout@v6
+        with:
+          repository: jstrieb/github-stats
+          # Includes the fix for malformed GitHub contributor statistics responses.
+          ref: ef574fae2ce8311f3e1ebb43e07c0c0fae0a41b6
+          path: stats-generator
+          persist-credentials: false
+
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2
+        with:
+          version: '0.16.0'
+
+      - name: Build the stats generator
+        working-directory: stats-generator
+        run: zig build --prefix "$RUNNER_TEMP/github-stats"
 
       - name: Generate cards
         env:
@@ -39,7 +48,7 @@ jobs:
           fi
 
           mkdir -p media/stats
-          "$RUNNER_TEMP/github-stats" --exclude-private --max-retries 5 \
+          "$RUNNER_TEMP/github-stats/bin/github-stats" --exclude-private --max-retries 5 \
             --overview-output-file media/stats/overview.svg \
             --languages-output-file media/stats/languages.svg
           test -s media/stats/overview.svg
