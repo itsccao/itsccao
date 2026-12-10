@@ -38,6 +38,23 @@ jobs:
         working-directory: stats-generator
         run: zig build --prefix "$RUNNER_TEMP/github-stats"
 
+      - name: Count stars and forks on owned public repositories
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          totals=$(gh api --paginate --slurp "users/$GITHUB_REPOSITORY_OWNER/repos?type=owner&per_page=100" |
+            jq -er '[.[][] | select(.fork == false)] |
+              [(map(.stargazers_count) | add // 0), (map(.forks_count) | add // 0)] | @tsv')
+          read -r stars forks <<< "$totals"
+
+          template="$RUNNER_TEMP/stats-overview.svg"
+          sed -e "s/>Stars<\/td><td>{{ stars }}/>Stars on my repos<\/td><td>$stars/" \
+            -e "s/>Forks<\/td><td>{{ forks }}/>Forks of my repos<\/td><td>$forks/" \
+            stats-generator/src/templates/overview.svg > "$template"
+          grep -Fq 'Stars on my repos</td>' "$template"
+          grep -Fq 'Forks of my repos</td>' "$template"
+
       - name: Generate cards
         env:
           ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
@@ -49,6 +66,7 @@ jobs:
 
           mkdir -p media/stats
           "$RUNNER_TEMP/github-stats/bin/github-stats" --exclude-private --max-retries 5 \
+            --overview-template "$RUNNER_TEMP/stats-overview.svg" \
             --overview-output-file media/stats/overview.svg \
             --languages-output-file media/stats/languages.svg
           test -s media/stats/overview.svg
