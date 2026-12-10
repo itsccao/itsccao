@@ -1,0 +1,59 @@
+name: Update GitHub stats cards
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/github-stats.yml]
+  schedule:
+    - cron: '17 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: github-stats-cards
+
+jobs:
+  update-cards:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download jstrieb/github-stats 2.0.1
+        run: |
+          binary="$RUNNER_TEMP/github-stats"
+          curl --fail --silent --show-error --location --output "$binary" \
+            https://github.com/jstrieb/github-stats/releases/download/2.0.1/github-stats_x86_64-linux
+          printf '%s  %s\n' '5e15e02803559cec5b5bdae4f202939846789c4cd3a34cfd24ee9ff13d6902c5' "$binary" | sha256sum --check
+          chmod +x "$binary"
+
+      - name: Generate cards
+        env:
+          ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
+        run: |
+          if [ -z "$ACCESS_TOKEN" ]; then
+            echo '::error::Add the ACCESS_TOKEN repository secret before generating the stats cards.'
+            exit 1
+          fi
+
+          mkdir -p media/stats
+          "$RUNNER_TEMP/github-stats" --exclude-private --max-retries 5 \
+            --overview-output-file media/stats/overview.svg \
+            --languages-output-file media/stats/languages.svg
+          test -s media/stats/overview.svg
+          test -s media/stats/languages.svg
+
+      - name: Publish changed cards
+        run: |
+          git add media/stats/overview.svg media/stats/languages.svg
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Update GitHub stats cards'
+          git pull --rebase origin main
+          git push origin HEAD:main
