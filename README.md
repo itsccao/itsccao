@@ -22,8 +22,7 @@
   </picture>
 </p>
 
-<p align="center">
-  <a href="https://github.com/jstrieb/github-stats"><img src="./media/stats/overview.svg" width="340" alt="GitHub statistics for itsccao"></a>
+<p>
   <a href="https://github.com/jstrieb/github-stats"><img src="./media/stats/languages.svg" width="340" alt="GitHub language breakdown for itsccao"></a>
 </p>
 
