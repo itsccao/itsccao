@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://itsccao.github.io/">Portfolio ↗</a></strong>
-  · <a href="https://itsccao.github.io/project/">Projects</a>
-  · <a href="https://itsccao.github.io/note/">Notes</a>
+  <strong><a href="https://itsccao.pages.dev/">Portfolio ↗</a></strong>
+  · <a href="https://itsccao.pages.dev/project/">Projects</a>
+  · <a href="https://itsccao.pages.dev/note/">Notes</a>
 </p>
 
 <p align="center">
